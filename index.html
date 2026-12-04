@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>what scene?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a living-room companion app on the fan's phone, calm and warm
+   IDEA a TV scorebug on a cricket-pitch green band, with a speech bubble for the person beside you
+   PICTURE the hush meter + big spoken answer bubble, beside a live replay scoreboard
+   COLOUR pitch green field, white/near-black ground, MI blue vs RCB red, hush green/amber/red
+   TYPE Barlow Condensed for scores and titles, Hind (Latin + Devanagari) for everything spoken
+   LAYOUT laptop: scoreboard left, companion panel right; phone: board, hush, ask, answer, timeline */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c110e);--ink:light-dark(#121714,#eaf0ec);--mute:light-dark(#56615a,#9fb0a5);--card:light-dark(#f3f6f4,#151c18);--line:light-dark(#dfe6e1,#26322b);--pitch:light-dark(#0b6b3b,#0a4a2a);--mi:light-dark(#1556b8,#6b9ff0);--rcb:light-dark(#cc1f2a,#ff6b70);--calm:#1f9d55;--mid:#e3a008;--hot:#e03131;--focus:light-dark(#0b6b3b,#7fe0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Hind,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.top{background:var(--pitch);color:#fff;padding:14px max(4vw,16px) 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 60px,transparent 60px 120px)}
+.top h1{font:700 clamp(32px,5vw,44px)/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:-.01em}
+.top p{margin:2px 0 0;opacity:.9;font-size:15px}
+.who{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 8px 6px 16px;color:#fff;min-height:44px}
+.who b{font-weight:600}
+.who span.e{background:#fff;color:#0b6b3b;border-radius:999px;padding:3px 12px;font-weight:600;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:18px max(4vw,16px) 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.board .teams{display:grid;gap:8px}
+.tm{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0}
+.tm .badge{height:44px;border-radius:10px;display:grid;place-items:center;color:#fff;font:700 20px "Barlow Condensed",sans-serif}
+.tm.mi .badge{background:var(--mi)}.tm.rcb .badge{background:var(--rcb)}
+.tm .nm{font-weight:600}.tm .nm small{display:block;color:var(--mute);font-weight:400;font-size:14px}
+.tm .sc{font:700 clamp(30px,4vw,40px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tm .sc small{font-size:18px;color:var(--mute);margin-left:6px}
+.tm.dim .sc{color:var(--mute)}
+.eq{margin:8px 0 12px;font-weight:600;font-size:17px}
+.odds{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--line)}
+.odds i{display:block;transition:width .6s}
+.odds .a{background:var(--mi)}.odds .b{background:var(--rcb)}
+.oddl{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:4px}
+.ball{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.ball .ov{display:inline-block;font:700 18px "Barlow Condensed",sans-serif;background:var(--ink);color:var(--bg);border-radius:8px;padding:0 10px;margin-right:8px}
+.ball .tag{font:700 18px "Barlow Condensed",sans-serif;text-transform:uppercase}
+.ball p{margin:8px 0 0;font-size:16px}
+.ctrl{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 16px;font-weight:600}
+.btn:hover{border-color:var(--mute)}
+.btn.pri{background:var(--pitch);color:#fff;border-color:transparent}
+.tl{display:flex;gap:6px;overflow-x:auto;padding:12px 2px 6px;scroll-snap-type:x proximity}
+.tl button{flex:none;scroll-snap-align:center;width:46px;height:52px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;line-height:1.05;padding:4px 0}
+.tl button b{font:700 17px "Barlow Condensed",sans-serif}
+.tl button small{font-size:12px;color:var(--mute)}
+.tl button.w b{color:var(--hot)}.tl button.s b{color:var(--calm)}.tl button.x b{color:var(--mid)}
+.tl button[aria-current=true]{background:var(--ink);border-color:var(--ink)}
+.tl button[aria-current=true] b,.tl button[aria-current=true] small{color:var(--bg)}
+.tl .sep{flex:none;align-self:center;font-size:13px;color:var(--mute);padding:0 6px;writing-mode:vertical-rl;transform:rotate(180deg)}
+.hush{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:end}
+.hush h2{margin:0;font:700 clamp(26px,3.4vw,34px)/1.05 "Barlow Condensed",sans-serif}
+.hush .sub{grid-column:1/-1;color:var(--mute);margin:0}
+.hush .lbl{font-size:14px;color:var(--mute);text-align:right}
+.gauge{grid-column:1/-1;position:relative;height:22px;border-radius:99px;background:linear-gradient(90deg,var(--calm) 0 35%,var(--mid) 35% 70%,var(--hot) 70%);margin:8px 0 2px}
+.gauge .n{position:absolute;top:-6px;width:8px;height:34px;border-radius:4px;background:var(--ink);border:2px solid var(--bg);transform:translateX(-50%);transition:left .6s cubic-bezier(.3,1.4,.6,1)}
+.gl{grid-column:1/-1;display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.explain{width:100%;margin:16px 0 10px;min-height:56px;font-size:18px;border-radius:14px;display:flex;gap:10px;align-items:center;justify-content:center}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;text-align:left;font-weight:500}
+.chip:hover{border-color:var(--pitch)}
+.chip[aria-pressed=true]{border-color:var(--pitch);box-shadow:inset 0 0 0 1px var(--pitch)}
+.ask{display:flex;gap:8px;margin-top:8px}
+.ask input{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:8px 12px;font-size:16px}
+.bubble{position:relative;margin-top:18px;background:var(--bg);border:2px solid var(--ink);border-radius:20px;padding:18px 18px 14px}
+.bubble::before{content:"";position:absolute;top:-12px;left:34px;width:20px;height:20px;background:var(--bg);border-left:2px solid var(--ink);border-top:2px solid var(--ink);transform:rotate(45deg)}
+.bubble .for{font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.say{font-size:clamp(19px,2.2vw,22px);line-height:1.5;margin:6px 0 10px;font-weight:500}
+.react{background:var(--card);border-radius:12px;padding:10px 12px;font-weight:600}
+.spk{min-height:44px;min-width:44px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;padding:0 14px}
+.spk[data-on=true]{background:var(--pitch);color:#fff;border-color:transparent}
+.learn{margin-top:14px;font-size:14px;color:var(--mute)}
+.learn span{display:inline-block;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:1px 10px;margin:4px 4px 0 0}
+.mode{font-size:13px;color:var(--mute);margin-top:10px}
+.foot{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 28px;font-size:13px;color:var(--mute)}
+.think{opacity:.55}
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,20,12,.55)}
+.dlg{padding:22px}
+.dlg h2{margin:0 0 4px;font:700 30px/1.05 "Barlow Condensed",sans-serif}
+.dlg p{margin:0 0 14px;color:var(--mute)}
+.row{margin:12px 0}
+.row>label,.row>span{display:block;font-weight:600;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:6px 14px}
+.seg button[aria-pressed=true]{background:var(--pitch);color:#fff;border-color:transparent}
+.dlg input[type=text]{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 12px;font-size:16px}
+.dlg .act{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.ctrl .btn{flex:1 1 auto}
+@media(max-width:600px){.tm .nm b{display:none}.tm{padding:4px 0}.board{padding:14px}.chips{grid-template-columns:minmax(0,1fr)}.top p{display:none}.hush .lbl{display:none}}
+@media(prefers-reduced-motion:reduce){.gauge .n,.odds i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>what scene?</h1><p>Explain the match to whoever is watching with you, without looking away.</p></div>
+  <button class="who" id="whoBtn" type="button" aria-label="Change who is watching with you">Watching with <b id="whoName">Mom</b> <span class="e" id="whoLang">हिंदी · Edit</span></button>
+</header>
+
+<main>
+  <section class="panel board" aria-label="Match replay">
+    <div class="teams">
+      <div class="tm mi" id="tMI"><div class="badge">MI</div><div class="nm"><b>Mumbai Indians</b><small id="miSub">Batting first</small></div><div class="sc" id="miSc">0/0</div></div>
+      <div class="tm rcb" id="tRCB"><div class="badge">RCB</div><div class="nm"><b>Royal Challengers Bengaluru</b><small id="rcbSub">Bowling</small></div><div class="sc" id="rcbSc">–</div></div>
+    </div>
+    <div class="eq" id="eq">MI batting first</div>
+    <div class="odds" aria-hidden="true"><i class="a" id="oA" style="width:50%"></i><i class="b" id="oB" style="width:50%"></i></div>
+    <div class="oddl"><span id="oAl">MI 50%</span><span>rough win chances</span><span id="oBl">RCB 50%</span></div>
+    <div class="ball"><span class="ov" id="bOv">0.0</span><span class="tag" id="bTag">Start</span><p id="bTxt"></p></div>
+    <div class="ctrl">
+      <button class="btn" id="prev" type="button" aria-label="Previous moment">◀ Prev</button>
+      <button class="btn pri" id="play" type="button">▶ Play replay</button>
+      <button class="btn" id="next" type="button" aria-label="Next moment">Next ▶</button>
+    </div>
+    <div class="tl" id="tl" aria-label="Key moments"></div>
+  </section>
+
+  <section class="panel comp" aria-label="Companion panel">
+    <div class="hush" aria-live="polite">
+      <h2 id="hushT">Ask away</h2><span class="lbl">Hush meter</span>
+      <div class="gauge"><div class="n" id="needle" style="left:10%"></div></div>
+      <div class="gl"><span>Safe to ask</span><span>Between balls</span><span>Shh</span></div>
+      <p class="sub" id="hushS">Calm stretch. Good time for questions.</p>
+    </div>
+    <button class="btn pri explain" id="explainBtn" type="button">🔊 Explain this moment aloud</button>
+    <div class="chips" role="group" aria-label="What are they asking?">
+      <button class="chip" data-q="what" type="button">What just happened?</button>
+      <button class="chip" data-q="why" type="button">Why is everyone reacting?</button>
+      <button class="chip" data-q="win" type="button">Who's winning?</button>
+      <button class="chip" data-q="who" type="button">Who is this player?</button>
+    </div>
+    <form class="ask" id="askF" hidden><input id="askI" type="text" placeholder="Their own question, e.g. why did he fall down?" aria-label="Type their question"><button class="btn" type="submit">Ask</button></form>
+    <div class="bubble" id="bubble">
+      <div class="for"><span id="forL">For Mom</span><button class="spk" id="spk" type="button" aria-label="Read aloud">▶ Read aloud</button></div>
+      <p class="say" id="say">Tap a question above, or the big green button. I'll explain this moment in a way she'll get and read it out, so you don't miss the next ball.</p>
+      <div class="react" id="react">Tip: the hush meter tells her when it's fine to ask.</div>
+    </div>
+    <div class="learn" id="learn"></div>
+    <div class="mode" id="mode">Checking for live AI…</div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form class="dlg" method="dialog" id="dlgF">
+    <h2>Who's watching with you?</h2>
+    <p>Pick a preset or tune it. Answers adapt to their language, cricket level and world.</p>
+    <div class="row"><span>Presets</span><div class="seg" id="preset">
+      <button type="button" data-p="mom">Mom</button><button type="button" data-p="partner">Partner</button><button type="button" data-p="cousin">Little cousin</button></div></div>
+    <div class="row"><label for="fName">What do you call them?</label><input type="text" id="fName" maxlength="24"></div>
+    <div class="row"><span>Language</span><div class="seg" data-k="lang"><button type="button" data-v="en">English</button><button type="button" data-v="hi">हिंदी</button></div></div>
+    <div class="row"><span>Cricket knowledge</span><div class="seg" data-k="lvl"><button type="button" data-v="new">Never really watched</button><button type="button" data-v="basic">Knows a little</button></div></div>
+    <div class="row"><span>Their world (for comparisons)</span><div class="seg" data-k="int"><button type="button" data-v="cooking">Cooking</button><button type="button" data-v="serials">TV serials</button><button type="button" data-v="f1">F1 &amp; cars</button><button type="button" data-v="exams">School &amp; exams</button></div></div>
+    <div class="row"><span>You support</span><div class="seg" data-k="fan"><button type="button" data-v="MI">MI</button><button type="button" data-v="RCB">RCB</button><button type="button" data-v="none">No side</button></div></div>
+    <div class="act"><button class="btn" value="cancel" type="submit">Cancel</button><button class="btn pri" id="save" type="button">Save</button></div>
+  </form>
+</dialog>
+
+<script>
+{
+// [innings, ball label, legal balls bowled, runs, wkts, event, team it helps, player in focus, terms, analogy concepts, en, hi]
+const RAW=[
+[1,"0.0",0,0,0,"start",null,"",[],[],"The match is starting. RCB won the coin toss and chose to bowl, so MI bat first and try to set a big total. RCB will then chase it.","मैच शुरू हो रहा है। RCB ने टॉस जीतकर पहले गेंदबाज़ी चुनी, तो MI पहले बल्लेबाज़ी करके बड़ा स्कोर बनाएगी, फिर RCB उसका पीछा करेगी।"],
+[1,"0.6",6,4,1,"wkt","RCB","Rickelton",["wicket","caught"],["wicket"],"MI's opener Ryan Rickelton is out for just 2, caught by Patidar in Bhuvneshwar Kumar's very first over. MI 4 for 1.","MI के ओपनर रायन रिकल्टन सिर्फ़ 2 रन बनाकर आउट, भुवनेश्वर कुमार के पहले ही ओवर में पाटीदार ने कैच पकड़ा। MI 4 रन पर 1 विकेट।"],
+[1,"2.0",12,22,1,"runs","MI","Rohit",["six"],["boundary"],"Rohit Sharma just hit Josh Hazlewood for 18 runs in one over, with two sixes. MI are racing: 22 for 1 after 2 overs.","रोहित शर्मा ने जोश हेज़लवुड के एक ओवर में 18 रन ठोक दिए, जिसमें दो छक्के थे। 2 ओवर में MI 22 रन, 1 विकेट।"],
+[1,"2.5",17,28,2,"wkt","RCB","Rohit",["wicket"],["wicket"],"Rohit is out for 22 off 10 balls. The ball touched his bat and wicketkeeper Jitesh caught it. Bhuvneshwar strikes again. MI 28 for 2.","रोहित 10 गेंदों पर 22 रन बनाकर आउट। गेंद बल्ला छूकर विकेटकीपर जितेश के हाथ में गई। भुवनेश्वर का दूसरा विकेट। MI 28 पर 2।"],
+[1,"2.6",18,28,3,"wkt","RCB","Suryakumar",["duck"],["duck"],"The very next ball, MI captain Suryakumar Yadav is out for 0, caught by Virat Kohli. Two wickets in two balls! MI 28 for 3.","अगली ही गेंद पर MI के कप्तान सूर्यकुमार यादव 0 पर आउट, विराट कोहली ने कैच लिया। दो गेंदों में दो विकेट! MI 28 पर 3।"],
+[1,"6.0",36,53,3,"phase",null,"",["powerplay"],[],"The first 6 overs, called the powerplay, are done. MI are 53 for 3: decent runs, but losing three top batters hurts.","पहले 6 ओवर, जिन्हें पावरप्ले कहते हैं, खत्म। MI 53 पर 3: रन ठीक हैं, पर तीन बड़े बल्लेबाज़ जा चुके हैं।"],
+[1,"11.0",66,91,3,"phase","MI","Tilak",["partnership"],[],"Tilak Varma and Naman Dhir have calmly rebuilt, with no wicket for 8 overs. MI 91 for 3 after 11 overs and back in the game.","तिलक वर्मा और नमन धीर ने शांति से पारी संभाल ली है, 8 ओवर से कोई विकेट नहीं। 11 ओवर में MI 91 पर 3, मैच में वापसी।"],
+[1,"12.3",75,110,4,"wkt","RCB","Dhir",["bowled","partnership"],["wicket"],"Naman Dhir is bowled for 47 by Rasikh Salam: the ball hit his stumps. That ends an 82-run partnership with Tilak. MI 110 for 4.","नमन धीर 47 रन पर बोल्ड, रसिख सलाम की गेंद सीधे स्टंप्स पर। तिलक के साथ 82 रन की साझेदारी टूटी। MI 110 पर 4।"],
+[1,"15.2",92,132,5,"wkt","RCB","Jacks",[],["wicket"],"Will Jacks is caught for 10 off Romario Shepherd. MI 132 for 5 with under 5 overs left. They needed to score faster.","विल जैक्स 10 रन बनाकर रोमारियो शेफर्ड की गेंद पर कैच आउट। MI 132 पर 5, 5 से कम ओवर बचे। रन और तेज़ चाहिए थे।"],
+[1,"17.6",108,155,6,"wkt","RCB","Tilak",["bowled"],["wicket"],"Tilak Varma, MI's top scorer, is out for 57. The ball clipped the inside of his bat and hit the stumps. That's Bhuvneshwar's 4th wicket. MI 155 for 6.","MI के सबसे बड़े स्कोरर तिलक वर्मा 57 पर आउट। गेंद बल्ले का अंदरूनी किनारा लेकर स्टंप्स पर लगी। भुवनेश्वर का चौथा विकेट। MI 155 पर 6।"],
+[1,"18.6",114,161,7,"wkt","RCB","Bawa",[],["wicket"],"Raj Bawa is caught for 16 off Josh Hazlewood, who gave only 6 runs in that over. MI 161 for 7.","राज बावा 16 रन बनाकर जोश हेज़लवुड की गेंद पर कैच आउट; उस ओवर में सिर्फ़ 6 रन गए। MI 161 पर 7।"],
+[1,"20.0",120,166,7,"end",null,"Rasikh",["target"],[],"MI's innings is over: 166 for 7 in 20 overs. Rasikh gave only 5 runs in the last over. RCB need 167 to win, on a slow, uneven pitch.","MI की पारी खत्म: 20 ओवर में 166 रन, 7 विकेट। आखिरी ओवर में रसिख ने सिर्फ़ 5 रन दिए। अब RCB को जीतने के लिए 167 चाहिए, और पिच धीमी है।"],
+[2,"0.4",4,10,1,"wkt","MI","Kohli",["duck","caught"],["duck"],"Virat Kohli, RCB's biggest star, is out for 0 on his very first ball, caught by Bawa diving at mid-off. His second duck in a row. RCB 10 for 1.","RCB के सबसे बड़े स्टार विराट कोहली पहली ही गेंद पर 0 पर आउट, बावा ने डाइव लगाकर कैच पकड़ा। लगातार दूसरी बार शून्य। RCB 10 पर 1।"],
+[2,"2.6",18,24,2,"wkt","MI","Padikkal",["caught"],["wicket"],"Devdutt Padikkal is caught behind for 12. That's Deepak Chahar's second wicket. RCB 24 for 2.","देवदत्त पडिक्कल 12 रन पर विकेटकीपर को कैच दे बैठे। दीपक चाहर का दूसरा विकेट। RCB 24 पर 2।"],
+[2,"5.1",31,39,3,"wkt","MI","Patidar",[],["wicket"],"RCB captain Rajat Patidar is out for 8. Corbin Bosch got him with his very first ball. RCB 39 for 3, in trouble.","RCB के कप्तान रजत पाटीदार 8 पर आउट। कॉर्बिन बॉश ने अपनी पहली ही गेंद पर विकेट लिया। RCB 39 पर 3, मुश्किल में।"],
+[2,"12.1",73,94,4,"wkt","MI","Bethell",[],["wicket"],"Jacob Bethell is caught by Tilak for 27, Bosch again. But Krunal Pandya is batting well at the other end. RCB 94 for 4, 73 more needed.","जैकब बेथेल 27 रन पर तिलक को कैच दे बैठे, फिर बॉश। पर दूसरी तरफ़ क्रुणाल पंड्या अच्छा खेल रहे हैं। RCB 94 पर 4, 73 रन और चाहिए।"],
+[2,"14.0",84,110,4,"runs","RCB","Krunal",["rrr"],["boundary"],"16 runs came in that over! RCB 110 for 4. They need 57 from the last 36 balls, which is very doable.","उस ओवर में 16 रन आए! RCB 110 पर 4। आखिरी 36 गेंदों में 57 रन चाहिए, जो बिल्कुल हो सकता है।"],
+[2,"14.5",89,117,4,"mile","RCB","Krunal",["fifty"],[],"Krunal Pandya reaches 50 off just 32 balls, a big personal milestone. He was sent in early today and is batting through leg cramps.","क्रुणाल पंड्या ने सिर्फ़ 32 गेंदों में 50 रन पूरे किए, बड़ी उपलब्धि। आज उन्हें जल्दी भेजा गया और वे पैरों में ऐंठन के बावजूद खेल रहे हैं।"],
+[2,"15.5",95,131,5,"wkt","MI","Jitesh",[],["wicket"],"Jitesh Sharma is caught for 18, Bosch's third wicket. RCB 131 for 5, needing 36 from 25 balls.","जितेश शर्मा 18 रन पर कैच आउट, बॉश का तीसरा विकेट। RCB 131 पर 5, 25 गेंदों में 36 चाहिए।"],
+[2,"15.6",96,131,6,"wkt","MI","Bosch",["duck"],["duck"],"Next ball, big-hitter Tim David is out for 0, caught by the keeper. Bosch has 4 wickets, two in two balls. RCB 131 for 6. The match has swung to MI.","अगली ही गेंद पर बड़े शॉट लगाने वाले टिम डेविड 0 पर आउट, विकेटकीपर ने कैच पकड़ा। बॉश के 4 विकेट, दो गेंदों में दो। RCB 131 पर 6, मैच MI की तरफ़ झुक गया।"],
+[2,"17.0",102,137,6,"runs","MI","Chahar",["rrr"],["pressure"],"Deepak Chahar gave only 6 runs in that over. RCB 137 for 6, needing 30 from 18 balls. The pressure is building.","दीपक चाहर ने उस ओवर में सिर्फ़ 6 रन दिए। RCB 137 पर 6, 18 गेंदों में 30 चाहिए। दबाव बढ़ रहा है।"],
+[2,"17.6",108,149,7,"wkt","MI","Krunal",["tail"],["wicket","tail"],"Krunal hit two sixes in this over, then was caught on the boundary by Tilak for a brilliant 73 off 46. RCB 149 for 7. The batters left are mostly bowlers, and 18 are needed from 12.","क्रुणाल ने इस ओवर में दो छक्के मारे, फिर बाउंड्री पर तिलक ने उनका कैच पकड़ा, 46 गेंदों पर शानदार 73। RCB 149 पर 7। अब बचे बल्लेबाज़ ज़्यादातर गेंदबाज़ हैं, और 12 गेंदों में 18 चाहिए।"],
+[2,"19.0",114,152,7,"runs","MI","Bumrah",["rrr"],["pressure"],"Jasprit Bumrah gave away just 3 runs in his over. RCB need 15 from the final 6 balls. Very hard.","जसप्रीत बुमराह ने अपने ओवर में सिर्फ़ 3 रन दिए। आखिरी 6 गेंदों में RCB को 15 चाहिए। बहुत मुश्किल।"],
+[2,"19.1",114,154,7,"extra","RCB","Bawa",["wide","noball","freehit"],["extra"],"Young Raj Bawa is bowling the last over. First a wide, then a no-ball: 2 free runs, and the next ball is a free hit. 13 needed.","आखिरी ओवर युवा राज बावा डाल रहे हैं। पहले वाइड, फिर नो-बॉल: 2 मुफ़्त रन, और अगली गेंद फ़्री हिट। 13 चाहिए।"],
+[2,"19.1",115,155,7,"single","MI","",["freehit"],["pressure"],"On the free hit RCB only managed a single. 12 needed from 5 balls.","फ़्री हिट पर RCB सिर्फ़ 1 रन ले पाई। 5 गेंदों में 12 चाहिए।"],
+[2,"19.2",115,157,7,"extra","RCB","Bawa",["wide"],["extra"],"Bawa is feeling the pressure: another wide, and 2 more free runs. 10 needed from 5 balls.","बावा पर दबाव दिख रहा है: फिर वाइड, 2 और मुफ़्त रन। 5 गेंदों में 10 चाहिए।"],
+[2,"19.2",116,157,7,"dot","MI","Shepherd",["yorker"],["pressure"],"A perfect yorker. Shepherd can't get bat on it. No run. 10 needed from 4.","बेहतरीन यॉर्कर। शेफर्ड बल्ला भी नहीं लगा पाए। कोई रन नहीं। 4 गेंदों में 10।"],
+[2,"19.3",117,157,8,"wkt","MI","Shepherd",["tail"],["wicket","tail"],"Shepherd edges it and Tilak takes the catch! RCB 157 for 8. 10 needed from 3 balls with two bowlers batting. MI are big favourites now.","शेफर्ड का बल्ला छूकर गेंद तिलक के हाथ में! RCB 157 पर 8। 3 गेंदों में 10 चाहिए और दो गेंदबाज़ बल्लेबाज़ी पर। अब MI बड़ी दावेदार।"],
+[2,"19.4",117,158,8,"extra","RCB","Bawa",["wide"],["extra"],"A slower bouncer sails way over Bhuvneshwar's head. Wide: 1 free run, and the ball must be bowled again. 9 from 3.","धीमी बाउंसर भुवनेश्वर के सिर के बहुत ऊपर से। वाइड: 1 मुफ़्त रन, और गेंद दोबारा डालनी होगी। 3 गेंदों में 9।"],
+[2,"19.4",118,164,8,"six","RCB","Bhuvneshwar",["six","tail"],["boundary","tail"],"SIX! Bhuvneshwar Kumar, a bowler and not a batter, hits it over the leaping fielder. His first IPL six since 2016! 3 needed from 2.","छक्का! भुवनेश्वर कुमार, जो असल में गेंदबाज़ हैं, ने उछलते फ़ील्डर के ऊपर से छक्का मारा। 2016 के बाद IPL में उनका पहला छक्का! 2 गेंदों में 3।"],
+[2,"19.5",119,165,8,"single","RCB","Bhuvneshwar",["superover"],["pressure"],"A slower ball, Bhuvneshwar mis-hits it and gets 1. Now RCB need 2 off the LAST ball. 1 run ties it, 2 wins it.","धीमी गेंद, भुवनेश्वर ठीक से नहीं मार पाए, 1 रन मिला। अब आखिरी गेंद पर 2 चाहिए। 1 रन पर मैच टाई, 2 पर जीत।"],
+[2,"19.6",120,167,8,"win","RCB","Rasikh",[],["tail"],"Rasikh pushes it back at the bowler, Bawa gets a hand on it, it deflects away, and they run 2! RCB win by 2 wickets on the last ball. The loss knocks MI out of the tournament.","रसिख ने गेंद वापस गेंदबाज़ की तरफ़ खेली, बावा के हाथ से लगकर गेंद दूर गई, और दो रन पूरे! आखिरी गेंद पर RCB 2 विकेट से जीती। इस हार से MI टूर्नामेंट से बाहर।"]];
+const M=RAW.map(a=>({inn:a[0],o:a[1],bl:a[2],r:a[3],w:a[4],ev:a[5],good:a[6],p:a[7],t:a[8],c:a[9],en:a[10],hi:a[11]}));
+
+const T={wicket:["Wicket","विकेट","A wicket means a batter is out. After 10 wickets the innings ends.","विकेट मतलब बल्लेबाज़ आउट। 10 विकेट गिरते ही पारी खत्म।"],
+caught:["Caught","कैच","Caught means a fielder catches the hit ball before it bounces.","कैच मतलब मारी गई गेंद ज़मीन छूने से पहले फ़ील्डर पकड़ ले।"],
+bowled:["Bowled","बोल्ड","Bowled means the ball hit the stumps behind the batter.","बोल्ड मतलब गेंद सीधे बल्लेबाज़ के पीछे स्टंप्स पर लगी।"],
+duck:["Duck","डक","Out for zero is called a duck.","बिना कोई रन बनाए आउट होने को डक कहते हैं।"],
+six:["Six","छक्का","A six is when the ball flies over the rope without bouncing: 6 runs, the most from one ball.","छक्का मतलब गेंद बिना टप्पा खाए रस्सी के पार: 6 रन, एक गेंद पर सबसे ज़्यादा।"],
+powerplay:["Powerplay","पावरप्ले","In the powerplay only 2 fielders may stand far out, so hitting is easier.","पावरप्ले में सिर्फ़ 2 फ़ील्डर दूर खड़े हो सकते हैं, इसलिए रन बनाना आसान होता है।"],
+partnership:["Partnership","साझेदारी","A partnership is the runs two batters add together before one gets out.","साझेदारी यानी दो बल्लेबाज़ मिलकर जितने रन जोड़ें।"],
+target:["Target","लक्ष्य","The target is one run more than the first team's score.","लक्ष्य पहली टीम के स्कोर से 1 रन ज़्यादा होता है।"],
+rrr:["Required rate","ज़रूरी रन-रेट","The required rate is how many runs per over the chasing team needs.","ज़रूरी रन-रेट यानी पीछा करने वाली टीम को हर ओवर में कितने रन चाहिए।"],
+fifty:["Fifty","अर्धशतक","A fifty is 50 runs by one batter.","अर्धशतक यानी एक बल्लेबाज़ के 50 रन।"],
+tail:["Tail","टेल","The tail is the last few batters, who are really bowlers.","टेल यानी आखिरी बल्लेबाज़, जो असल में गेंदबाज़ होते हैं।"],
+wide:["Wide","वाइड","A wide is a ball too far from the batter: 1 free run and it is bowled again.","वाइड मतलब गेंद बल्लेबाज़ से बहुत दूर: 1 मुफ़्त रन और गेंद दोबारा।"],
+noball:["No-ball","नो-बॉल","A no-ball is an illegal ball, like the bowler's foot over the line: a free run and the ball again.","नो-बॉल यानी गलत गेंद, जैसे गेंदबाज़ का पैर लाइन के पार: मुफ़्त रन और गेंद दोबारा।"],
+freehit:["Free hit","फ़्री हिट","On a free hit the batter can't be out, except run out, so they swing freely.","फ़्री हिट पर बल्लेबाज़ आउट नहीं हो सकता, रन-आउट छोड़कर, इसलिए खुलकर मारता है।"],
+yorker:["Yorker","यॉर्कर","A yorker is aimed right at the batter's toes, the hardest ball to hit.","यॉर्कर बल्लेबाज़ के पंजों पर डाली जाती है, उसे मारना सबसे मुश्किल।"],
+superover:["Super over","सुपर ओवर","If scores tie, each team bats one extra over: a super over.","स्कोर बराबर हो तो दोनों टीमें एक-एक ओवर और खेलती हैं: सुपर ओवर।"]};
+
+const P={Rickelton:["Ryan Rickelton","रायन रिकल्टन","MI","MI's South African opening batter and wicketkeeper.","MI के दक्षिण अफ़्रीकी ओपनिंग बल्लेबाज़ और विकेटकीपर।"],
+Rohit:["Rohit Sharma","रोहित शर्मा","MI","Former India captain and MI's most famous batter, loved for his easy-looking sixes.","भारत के पूर्व कप्तान और MI के सबसे मशहूर बल्लेबाज़, आसान से दिखने वाले छक्कों के लिए जाने जाते हैं।"],
+Suryakumar:["Suryakumar Yadav","सूर्यकुमार यादव","MI","MI's captain in this match, famous for unusual shots all around the ground.","इस मैच में MI के कप्तान, मैदान के हर कोने में अनोखे शॉट्स के लिए मशहूर।"],
+Tilak:["Tilak Varma","तिलक वर्मा","MI","Young MI left-hander. Top-scored with 57 and later took three catches.","MI के युवा बाएँ हाथ के बल्लेबाज़। 57 रन बनाए और बाद में तीन कैच भी पकड़े।"],
+Dhir:["Naman Dhir","नमन धीर","MI","MI batter who rescued the innings with Tilak and made 47.","MI के बल्लेबाज़, जिन्होंने तिलक के साथ पारी संभाली और 47 रन बनाए।"],
+Jacks:["Will Jacks","विल जैक्स","MI","English all-rounder for MI: he bats and bowls.","MI के इंग्लिश ऑलराउंडर: बल्लेबाज़ी और गेंदबाज़ी दोनों करते हैं।"],
+Bawa:["Raj Angad Bawa","राज अंगद बावा","MI","Young MI all-rounder. Today he got the scariest job of all: bowling the last over.","MI के युवा ऑलराउंडर। आज उन्हें सबसे डरावना काम मिला: आखिरी ओवर डालना।"],
+Bosch:["Corbin Bosch","कॉर्बिन बॉश","MI","South African all-rounder for MI. Took 4 wickets for 26 runs today.","MI के दक्षिण अफ़्रीकी ऑलराउंडर। आज 26 रन देकर 4 विकेट लिए।"],
+Chahar:["Deepak Chahar","दीपक चाहर","MI","MI swing bowler who took Kohli and Padikkal early.","MI के स्विंग गेंदबाज़, जिन्होंने शुरू में कोहली और पडिक्कल को आउट किया।"],
+Bumrah:["Jasprit Bumrah","जसप्रीत बुमराह","MI","India's star fast bowler, known for being almost impossible to hit at the end of an innings.","भारत के स्टार तेज़ गेंदबाज़, पारी के आखिर में उन्हें मारना लगभग नामुमकिन माना जाता है।"],
+Kohli:["Virat Kohli","विराट कोहली","RCB","One of the greatest batters ever and RCB's biggest star. Him getting out for 0 is a shock.","अब तक के सबसे महान बल्लेबाज़ों में एक और RCB के सबसे बड़े स्टार। उनका 0 पर आउट होना झटका है।"],
+Padikkal:["Devdutt Padikkal","देवदत्त पडिक्कल","RCB","RCB top-order batter.","RCB के टॉप-ऑर्डर बल्लेबाज़।"],
+Patidar:["Rajat Patidar","रजत पाटीदार","RCB","RCB's captain.","RCB के कप्तान।"],
+Bethell:["Jacob Bethell","जैकब बेथेल","RCB","Young English batter for RCB.","RCB के युवा इंग्लिश बल्लेबाज़।"],
+Krunal:["Krunal Pandya","क्रुणाल पंड्या","RCB","RCB all-rounder and Hardik Pandya's elder brother. Sent in early today and batted through cramps.","RCB के ऑलराउंडर और हार्दिक पंड्या के बड़े भाई। आज जल्दी भेजे गए और ऐंठन के बावजूद खेले।"],
+Jitesh:["Jitesh Sharma","जितेश शर्मा","RCB","RCB's wicketkeeper and a quick-scoring batter.","RCB के विकेटकीपर और तेज़ रन बनाने वाले बल्लेबाज़।"],
+Shepherd:["Romario Shepherd","रोमारियो शेफर्ड","RCB","West Indian all-rounder for RCB, a big hitter on his day.","RCB के वेस्ट इंडियन ऑलराउंडर, अच्छे दिन पर बड़े शॉट लगाते हैं।"],
+Bhuvneshwar:["Bhuvneshwar Kumar","भुवनेश्वर कुमार","RCB","Veteran Indian swing bowler who took 4 wickets earlier. Batting isn't his job, which is why his six mattered so much.","अनुभवी भारतीय स्विंग गेंदबाज़, जिन्होंने पहले 4 विकेट लिए। बल्लेबाज़ी इनका काम नहीं, इसीलिए उनका छक्का इतना खास था।"],
+Rasikh:["Rasikh Salam","रसिख सलाम","RCB","RCB fast bowler. He bats near the very end of the order, so nobody expected him to finish the match.","RCB के तेज़ गेंदबाज़। सबसे आखिर में बल्लेबाज़ी करते हैं, इसलिए किसी को उम्मीद नहीं थी कि मैच वो खत्म करेंगे।"]};
+
+const AN={wicket:{cooking:["It's like the main cook leaving the kitchen mid-meal: someone new walks in and has to start from scratch.","जैसे खाना बनाते-बनाते मुख्य रसोइया किचन से चला जाए: अब नया आदमी आकर शुरू से संभालेगा।"],serials:["It's like a main character being written out of the serial: the story has to carry on with someone new.","जैसे सीरियल से मुख्य किरदार अचानक बाहर हो जाए: कहानी अब किसी नए के भरोसे चलेगी।"],f1:["It's like a driver crashing out: the team loses that car for the rest of the race.","जैसे F1 में कोई ड्राइवर रेस से बाहर हो जाए: वो गाड़ी अब वापस नहीं आएगी।"],exams:["It's like being sent out of the exam hall: no coming back for this paper.","जैसे परीक्षा हॉल से बाहर भेज दिया जाए: इस पेपर में वापसी नहीं।"]},
+boundary:{cooking:["Like a pinch of garam masala: a tiny moment that changes the whole dish.","जैसे एक चुटकी गरम मसाला: छोटा सा पल, पर पूरे खाने का स्वाद बदल दे।"],serials:["Like the big twist just before the episode ends: everyone sits up.","जैसे एपिसोड के आखिर में बड़ा ट्विस्ट: सब सीधे होकर बैठ जाते हैं।"],f1:["Like overtaking three cars in one corner.","जैसे एक ही मोड़ पर तीन गाड़ियों को पीछे छोड़ देना।"],exams:["Like a 6-mark bonus question: the most you can get from one ball.","जैसे 6 नंबर का बोनस सवाल: एक गेंद पर इससे ज़्यादा नहीं मिलता।"]},
+extra:{cooking:["Like the sabziwala throwing in free dhaniya: runs they didn't have to earn.","जैसे सब्ज़ीवाला मुफ़्त में धनिया डाल दे: बिना मेहनत के मिले रन।"],serials:["Like the villain making a silly mistake that helps the hero.","जैसे विलेन खुद ही गलती करके हीरो की मदद कर दे।"],f1:["Like a rival getting a time penalty: you gain without overtaking.","जैसे सामने वाले ड्राइवर पर पेनल्टी लग जाए: बिना ओवरटेक किए फ़ायदा।"],exams:["Like free marks for a wrongly printed question.","जैसे गलत छपे सवाल के मुफ़्त नंबर मिल जाएँ।"]},
+pressure:{cooking:["Like guests arriving in 10 minutes and the dal isn't even on the stove.","जैसे मेहमान 10 मिनट में आने वाले हों और दाल अभी चूल्हे पर भी न चढ़ी हो।"],serials:["Like the last episode before the finale: everything gets decided now.","जैसे फ़िनाले से पहले का आखिरी एपिसोड: अब सब यहीं तय होगा।"],f1:["Like the final lap, with the gap shrinking at every corner.","जैसे आखिरी लैप हो और फ़ासला हर मोड़ पर कम हो रहा हो।"],exams:["Like 10 minutes left in the exam with big questions still blank.","जैसे परीक्षा में 10 मिनट बचे हों और बड़े सवाल अभी खाली हों।"]},
+tail:{cooking:["Like asking the guest who only came to eat to suddenly roll the rotis.","जैसे जो सिर्फ़ खाना खाने आया हो, उसी को अचानक रोटियाँ बेलनी पड़ें।"],serials:["Like a side character suddenly having to save the whole show.","जैसे साइड किरदार को अचानक पूरा शो बचाना पड़े।"],f1:["Like the team's mechanic having to drive the final laps.","जैसे टीम के मैकेनिक को आखिरी लैप्स खुद चलाने पड़ें।"],exams:["Like a back-bencher being asked the topper's question.","जैसे बैक-बेंचर से टॉपर वाला सवाल पूछ लिया जाए।"]},
+duck:{cooking:["Like the special dish burning before anyone could taste it.","जैसे सबसे खास पकवान चखने से पहले ही जल जाए।"],serials:["Like the superstar's cameo lasting ten seconds.","जैसे सुपरस्टार का कैमियो बस दस सेकंड का निकले।"],f1:["Like the pole-sitter retiring on lap one.","जैसे सबसे आगे से शुरू करने वाला ड्राइवर पहले ही लैप में बाहर।"],exams:["Like the class topper scoring zero.","जैसे क्लास का टॉपर ज़ीरो ले आए।"]}};
+
+const PRE={mom:{name:"Mom",lang:"hi",lvl:"new",int:"cooking",fan:"MI"},partner:{name:"Partner",lang:"en",lvl:"basic",int:"f1",fan:"MI"},cousin:{name:"Chotu",lang:"hi",lvl:"new",int:"exams",fan:"MI"}};
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let prof=ld("kh-prof",{...PRE.mom});
+let known=new Set(ld("kh-known",[]));
+let idx=0,timer=null,sample=null,tts=null,lastQ=null,lastSay="",busy=0,cache={};
+const $=id=>document.getElementById(id);
+const L=(en,hi)=>prof.lang==="hi"?hi:en;
+const lgP=a=>prof.lang==="hi"?a[1]:a[0];
+
+const sig=z=>1/(1+Math.exp(-1.702*z));
+const rate=(left,wl)=>(left<30?1.6:1.4)*Math.min(1,.55+.075*wl);
+function pRCB(m){
+  if(m.ev==="win")return 1;
+  const left=120-m.bl,wl=10-m.w;
+  if(m.inn===1){const proj=m.r+left*rate(left,wl);return 1-sig((proj-170)/22)}
+  const need=167-m.r;if(need<=0)return 1;if(left<=0)return 0;
+  return sig((left*rate(left,wl)-need)/(1.7*Math.sqrt(left)+2));
+}
+function tension(m){
+  if(m.ev==="win")return -1;if(m.ev==="end")return -2;if(m.ev==="start")return 12;
+  const left=120-m.bl;let t;
+  if(m.inn===1)t=20+(left<30?15:0);
+  else{t=left>60?25:left>24?40:left>6?60:85;if(Math.abs(pRCB(m)-.5)<.3)t+=12}
+  if(m.ev==="wkt")t+=18;if(m.ev==="six"||m.ev==="runs")t+=8;
+  return Math.min(98,t);
+}
+const ovs=bl=>Math.floor(bl/6)+"."+bl%6;
+const bat=m=>m.inn===1?"MI":"RCB";
+const TAG={start:"Start",wkt:"Wicket",runs:"Big over",phase:"Checkpoint",end:"Innings break",mile:"Fifty",extra:"Extras",single:"1 run",dot:"Dot ball",six:"Six",win:"Result"};
+
+function renderBoard(){
+  const m=M[idx];
+  const mi=m.inn===1?{r:m.r,w:m.w,bl:m.bl}:{r:166,w:7,bl:120};
+  $("miSc").innerHTML=mi.r+"/"+mi.w+"<small>"+ovs(mi.bl)+" ov</small>";
+  $("miSub").textContent=m.inn===1?"Batting":"Set 167 to win";
+  if(m.inn===2){$("rcbSc").innerHTML=m.r+"/"+m.w+"<small>"+ovs(m.bl)+" ov</small>";$("rcbSub").textContent="Chasing 167"}
+  else{$("rcbSc").textContent="Yet to bat";$("rcbSub").textContent="Bowling"}
+  $("tMI").classList.toggle("dim",m.inn===2);$("tRCB").classList.toggle("dim",m.inn===1);
+  const left=120-m.bl,need=167-m.r;
+  $("eq").textContent=m.ev==="win"?"RCB won by 2 wickets, off the last ball":m.inn===1?(m.ev==="end"?"Innings break · RCB need 167":"MI batting · run rate "+(m.bl?(m.r*6/m.bl).toFixed(1):"0.0")):"RCB need "+need+" from "+left+" ball"+(left===1?"":"s")+" · "+(10-m.w)+" wickets left";
+  let p=pRCB(m);if(m.ev!=="win")p=Math.min(.98,Math.max(.02,p));
+  const b=Math.round(p*100);
+  $("oA").style.width=(100-b)+"%";$("oB").style.width=b+"%";$("oAl").textContent="MI "+(100-b)+"%";$("oBl").textContent="RCB "+b+"%";
+  $("bOv").textContent=m.o;$("bTag").textContent=TAG[m.ev];
+  $("bTag").style.color=m.ev==="wkt"?"var(--hot)":m.ev==="six"||m.ev==="win"?"var(--calm)":m.ev==="extra"?"var(--mid)":"";
+  $("bTxt").textContent=m.en;
+  document.querySelectorAll(".tl button").forEach((x,i)=>{x.setAttribute("aria-current",i===idx);if(i===idx)x.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})});
+  renderHush();
+}
+function renderHush(){
+  const m=M[idx],t=tension(m),n=prof.name;
+  let h,s,pos;
+  if(t===-2){h="Break time, ask anything";s="About 15 minutes before RCB bat. Perfect moment for "+n+"'s questions.";pos=5}
+  else if(t===-1){h="It's over: celebrate or console";s="The last ball has been bowled. Talk freely.";pos=5}
+  else if(t<35){h="Ask away";s="Calm stretch. Good time for "+n+" to ask anything.";pos=t}
+  else if(t<70){h="Ask between balls";s="Quick questions only, right after a ball is bowled.";pos=t}
+  else{h="Shh! Next ball matters";s="Save questions for later. Just watch together.";pos=t}
+  $("hushT").textContent=h;$("hushS").textContent=s;$("needle").style.left=Math.max(3,Math.min(97,pos))+"%";
+  $("hushT").style.color=t>=70?"var(--hot)":"";
+}
+function renderTL(){
+  let h="",prev=1;
+  M.forEach((m,i)=>{
+    if(m.inn!==prev){h+='<span class="sep">RCB chase</span>';prev=m.inn}
+    const k={wkt:["W","w"],six:["6","s"],runs:["R",""],extra:["+","x"],dot:["•",""],single:["1",""],mile:["50","s"],phase:["◦",""],start:["▶",""],end:["‖",""],win:["🏆","s"]}[m.ev];
+    h+='<button type="button" class="'+k[1]+'" data-i="'+i+'" aria-label="'+m.o+' '+TAG[m.ev]+'"><b>'+k[0]+'</b><small>'+m.o+'</small></button>';
+  });
+  $("tl").innerHTML=h;
+}
+function renderProf(){
+  $("whoName").textContent=prof.name;$("whoLang").textContent=(prof.lang==="hi"?"हिंदी":"English")+" · Edit";
+  $("forL").textContent="For "+prof.name;
+  const ks=[...known].filter(k=>T[k]);
+  $("learn").innerHTML=ks.length?prof.name+" now understands "+ks.length+" cricket term"+(ks.length>1?"s":"")+": "+ks.map(k=>"<span>"+lgP(T[k])+"</span>").join(""):"";
+}
+
+// ---------- offline explanations (used when live AI isn't available) ----------
+function teachTerm(m){
+  if(prof.lvl!=="new")return"";
+  const k=m.t.find(k=>!known.has(k));if(!k)return"";
+  known.add(k);return" "+L(T[k][2],T[k][3]);
+}
+function analogy(m){const c=m.c[0];return c&&AN[c]?" "+lgP(AN[c][prof.int]):""}
+function reason(m){
+  const helpsBat=m.good===bat(m);
+  return {wkt:L("A wicket is the bowling side's biggest win.","विकेट गेंदबाज़ी करने वाली टीम की सबसे बड़ी कामयाबी होती है।"),
+    six:L("A six is the most runs one ball can give.","छक्का एक गेंद पर सबसे ज़्यादा रन देता है।"),
+    runs:helpsBat?L("Lots of runs came in that over.","उस ओवर में खूब रन आए।"):L("Hardly any runs came, so the chasing team is being squeezed.","बहुत कम रन आए, तो पीछा करने वाली टीम पर दबाव बढ़ गया।"),
+    extra:L("The bowler gave away free runs and has to bowl again.","गेंदबाज़ ने मुफ़्त रन दे दिए और उसे गेंद दोबारा डालनी है।"),
+    dot:L("In a tight finish, a ball with no run is a small win for the bowler.","करीबी मुकाबले में बिना रन वाली गेंद गेंदबाज़ की छोटी जीत है।"),
+    single:helpsBat?L("Every run counts now, and they're inching closer.","अब हर रन कीमती है, और वे धीरे-धीरे करीब आ रहे हैं।"):L("Only one run, and in a finish this tight that's not enough.","सिर्फ़ 1 रन, और इतने करीबी मुकाबले में ये काफ़ी नहीं।"),
+    mile:L("50 runs by one batter is a personal milestone.","एक बल्लेबाज़ के 50 रन बड़ी निजी उपलब्धि है।"),
+    phase:L("The batters have settled in.","बल्लेबाज़ अब जम गए हैं।")}[m.ev]||"";
+}
+function whyText(m){
+  const f=prof.fan,g=m.good;
+  if(m.ev==="win"){
+    if(f==="MI")return L("Heartbreak. We lost on the very last ball, and the loss knocks MI out of the tournament. Not a moment for jokes.","दिल टूट गया। आखिरी गेंद पर हार, और इस हार से MI टूर्नामेंट से बाहर। अभी मज़ाक का वक्त नहीं।");
+    if(f==="RCB")return L("Pure joy! RCB won on the very last ball, and it puts them top of the table.","ज़बरदस्त खुशी! RCB आखिरी गेंद पर जीती और अंक तालिका में सबसे ऊपर पहुँच गई।");
+    return L("RCB fans are celebrating and MI fans are heartbroken: it was decided on the last ball.","RCB के फ़ैन्स खुश हैं और MI के फ़ैन्स दुखी: फ़ैसला आखिरी गेंद पर हुआ।");
+  }
+  if(!g)return L("Nothing dramatic just happened. It's a checkpoint, so no need to react.","अभी कुछ बड़ा नहीं हुआ। ये बस एक पड़ाव है, कोई खास प्रतिक्रिया की ज़रूरत नहीं।");
+  const r=reason(m);
+  if(f==="none")return L(g+" fans are happy here. ","यहाँ "+g+" के फ़ैन्स खुश हैं। ")+r;
+  return g===f?L("Smiles, because this is good for "+g+", our team. ","खुशी इसलिए, क्योंकि ये हमारी टीम "+g+" के लिए अच्छा है। ")+r
+    :L("Groans, because this helps "+g+", the other team. ","मायूसी इसलिए, क्योंकि ये दूसरी टीम "+g+" के फ़ायदे में है। ")+r;
+}
+function winText(m){
+  const p=Math.round(pRCB(m)*100);
+  if(m.ev==="win")return L("RCB have won, by 2 wickets, with the very last ball.","RCB जीत गई, 2 विकेट से, बिल्कुल आखिरी गेंद पर।");
+  if(m.inn===1){const left=120-m.bl,proj=Math.round(m.r+left*rate(left,10-m.w));
+    return L("Too early to be sure. MI are "+m.r+" for "+m.w+". At this pace they'd get about "+proj+", and around 170 is a good score here. Rough chances: MI "+(100-p)+"%.","अभी पक्का कहना मुश्किल है। MI के "+m.r+" रन, "+m.w+" विकेट। इसी रफ़्तार से लगभग "+proj+" बनेंगे, और यहाँ 170 के आसपास अच्छा स्कोर है। अंदाज़न MI के जीतने के "+(100-p)+"% चांस।")}
+  const need=167-m.r,left=120-m.bl,fav=p>=50?"RCB":"MI",pp=Math.max(p,100-p);
+  let s=L("RCB need "+need+" runs from "+left+" balls, with "+(10-m.w)+" wickets left. Right now "+fav+" are ahead, roughly "+pp+"%.","RCB को "+left+" गेंदों में "+need+" रन चाहिए, "+(10-m.w)+" विकेट बाकी। अभी "+fav+" आगे है, लगभग "+pp+"%।");
+  if(left<=36)s+=" "+lgP(AN.pressure[prof.int]);
+  return s;
+}
+function whoText(m){
+  const p=P[m.p];
+  if(!p)return L("No single player is in focus here. It's about the team.","यहाँ कोई एक खिलाड़ी खास नहीं, बात पूरी टीम की है।");
+  return L(p[0]+" plays for "+p[2]+". "+p[3],p[1]+" "+p[2]+" के लिए खेलते हैं। "+p[4]);
+}
+function reactText(m){
+  const t=tension(m),f=prof.fan,g=m.good,good=f!=="none"&&g===f,bad=f!=="none"&&g&&g!==f;
+  let s;
+  if(m.ev==="win")s=f==="RCB"?L("Jump up and hug! Say: “We did it!”","उछलिए, गले मिलिए! बोलिए: “जीत गए!”"):f==="MI"?L("Sit close and pat their shoulder. Losing on the last ball really hurts.","पास बैठिए और कंधा थपथपाइए। आखिरी गेंद पर हारना बहुत चुभता है।"):L("Clap for a great match!","शानदार मैच के लिए ताली बजाइए!");
+  else if(good)s=m.ev==="wkt"?L("Cheer with them! Try: “What a ball!”","साथ में खुश होइए! बोलिए: “क्या गेंद थी!”"):L("Cheer! Try: “what shot hai!”","खुश होइए! बोलिए: “क्या शॉट है!”");
+  else if(bad)s=m.ev==="wkt"?L("Groan along. Try: “Oh no, not now!”","साथ में आह भरिए। बोलिए: “अरे नहीं, अभी नहीं!”"):L("Hold your head. Try: “Arre yaar…”","सिर पकड़ लीजिए। बोलिए: “अरे यार…”");
+  else s=L("Just nod. It's a normal moment.","बस सिर हिलाइए। ये आम पल है।");
+  if(t>=70)s+=L(" And don't ask anything right now."," और अभी कुछ मत पूछिए।");
+  return s;
+}
+function offline(m,q){
+  let say=q==="what"?lgP([m.en,m.hi])+analogy(m)+teachTerm(m):q==="why"?whyText(m):q==="win"?winText(m):whoText(m);
+  return{say,react:reactText(m)};
+}
+
+// ---------- live AI ----------
+function situation(m){
+  const left=120-m.bl,p=Math.round(pRCB(m)*100);
+  return m.inn===1?`MI batting first: ${m.r}/${m.w} after ${ovs(m.bl)} overs.`:`MI scored 166/7. RCB chasing 167: ${m.r}/${m.w} after ${ovs(m.bl)} overs, need ${167-m.r} from ${left} balls. Rough win chance RCB ${p}%.`;
+}
+function prompt(m,q){
+  const Q={what:"What just happened?",why:"Why is everyone reacting like that?",win:"Who is winning?",who:"Who is this player?"}[q]||q;
+  const prev=M.slice(Math.max(0,idx-3),idx).map(x=>x.o+": "+x.en).join("\n");
+  const pl=P[m.p]?P[m.p][0]+" ("+P[m.p][2]+"): "+P[m.p][3]:"none";
+  const world={cooking:"cooking and the kitchen",serials:"Hindi TV serials",f1:"Formula 1 and cars",exams:"school, homework and exams"}[prof.int];
+  return `You help a cricket fan's companion follow a live IPL match they are watching on TV together. The fan tapped a button so you can explain to the companion without the fan looking away.
+Listener: "${prof.name}". Language: ${prof.lang==="hi"?"simple spoken Hindi in Devanagari script (cricket words like wicket, over can stay as commonly said)":"simple, warm English"}. Cricket knowledge: ${prof.lvl==="new"?"has never really watched cricket":"knows the very basics"}. Their world: ${world}. The fan supports: ${prof.fan==="none"?"no side":prof.fan} (say "our team" for it).
+Terms the listener already understands (don't explain them again): ${[...known].join(", ")||"none"}.
+Match: IPL 2026, Mumbai Indians (MI) vs Royal Challengers Bengaluru (RCB), Raipur.
+Situation: ${situation(m)}
+Earlier moments:\n${prev||"none"}
+This moment (${m.o}): ${m.en}
+Player in focus: ${pl}
+Listener's question: "${Q}"
+Rules: answer in at most 3 short sentences (about 50 words); it will be read aloud, so no emoji, symbols, lists or markdown. Use at most one everyday comparison from their world, only if it helps. Be warm, never talk down. Use only the facts given; don't invent stats.
+Reply with JSON only: {"say":"the answer","react":"one short line, same language, telling the listener how to react right now${tension(m)>=70?" and that it's a tense moment so they should hold questions":""}","terms":["cricket terms you explained, from: ${Object.keys(T).join(", ")}"]}`;
+}
+async function aiAnswer(m,q){
+  const r=await sample(prompt(m,q));
+  const s=r.text||"",a=s.indexOf("{"),b=s.lastIndexOf("}");
+  const j=JSON.parse(s.slice(a,b+1));
+  if(!j.say)throw new Error("empty");
+  (j.terms||[]).forEach(k=>T[k]&&known.add(k));
+  return{say:String(j.say),react:String(j.react||reactText(m))};
+}
+
+// ---------- speech ----------
+function setSpk(on){$("spk").dataset.on=on;$("spk").textContent=on?"■ Stop":"▶ Read aloud"}
+function stopSpeak(){try{tts&&tts.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}setSpk(false)}
+async function speak(text){
+  stopSpeak();if(!text)return;setSpk(true);
+  if(tts){try{await tts.speak(text,{language:prof.lang==="hi"?"hi":"en"});setSpk(false);return}catch(e){}}
+  try{
+    const u=new SpeechSynthesisUtterance(text);u.lang=prof.lang==="hi"?"hi-IN":"en-IN";u.rate=.95;
+    const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith(prof.lang==="hi"?"hi":"en-in"));if(v)u.voice=v;
+    u.onend=u.onerror=()=>setSpk(false);speechSynthesis.speak(u);
+  }catch(e){setSpk(false)}
+}
+
+async function ask(q,aloud){
+  const m=M[idx],my=++busy;lastQ=q;
+  document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.q===q));
+  const key=idx+"|"+q+"|"+prof.lang+prof.lvl+prof.int+prof.fan;
+  let ans=cache[key];
+  if(!ans&&sample){
+    $("say").classList.add("think");$("say").textContent=L("Thinking how to put it for "+prof.name+"…","सोच रहा हूँ कि "+prof.name+" को कैसे समझाऊँ…");
+    try{ans=await aiAnswer(m,q)}catch(e){ans=null;if(e&&e.code==="not_granted"){sample=null;setMode()}}
+  }
+  if(my!==busy)return;
+  if(!ans)ans=offline(m,q);
+  cache[key]=ans;
+  $("say").classList.remove("think");$("say").textContent=ans.say;$("react").textContent=ans.react;lastSay=ans.say;
+  sv("kh-known",[...known]);renderProf();
+  if(aloud)speak(ans.say);
+}
+function setMode(){
+  $("mode").textContent=sample?"Live AI (Claude) is writing each explanation for "+prof.name+". Voice: "+(tts?"Claude":"your device")+".":"Live AI isn't available in this view, so built-in explanations are used. Voice: "+(tts?"Claude":"your device")+".";
+  $("askF").hidden=!sample;
+}
+
+function go(i){
+  idx=Math.max(0,Math.min(M.length-1,i));stopSpeak();renderBoard();
+  $("say").textContent=L("New moment. Tap a question when "+prof.name+" asks.","नया पल। जब "+prof.name+" कुछ पूछें, तो सवाल पर टैप करें।");
+  $("react").textContent=reactText(M[idx]);
+  document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed","false"));
+}
+function play(on){
+  clearInterval(timer);timer=null;$("play").textContent=on?"❚❚ Pause":"▶ Play replay";
+  if(on){if(idx>=M.length-1)go(0);timer=setInterval(()=>{if(idx>=M.length-1){play(false);return}go(idx+1)},4500)}
+}
+
+// ---------- profile dialog ----------
+let draft={...prof};
+function paintDlg(){
+  $("fName").value=draft.name;
+  document.querySelectorAll(".seg[data-k]").forEach(s=>s.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",draft[s.dataset.k]===b.dataset.v)));
+  document.querySelectorAll("#preset button").forEach(b=>b.setAttribute("aria-pressed","false"));
+}
+$("whoBtn").addEventListener("click",()=>{draft={...prof};paintDlg();try{$("dlg").showModal()}catch(e){$("dlg").setAttribute("open","")}});
+$("preset").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;draft={...PRE[b.dataset.p]};paintDlg();b.setAttribute("aria-pressed","true")});
+document.querySelectorAll(".seg[data-k]").forEach(s=>s.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;draft[s.dataset.k]=b.dataset.v;paintDlg()}));
+$("save").addEventListener("click",()=>{
+  draft.name=($("fName").value.trim()||"them").slice(0,24);
+  const changedPerson=draft.name!==prof.name;
+  prof={...draft};sv("kh-prof",prof);if(changedPerson){known=new Set();sv("kh-known",[])}
+  $("dlg").close();renderProf();renderHush();setMode();go(idx);
+});
+
+// ---------- wiring ----------
+$("tl").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b){play(false);go(+b.dataset.i)}});
+$("prev").addEventListener("click",()=>{play(false);go(idx-1)});
+$("next").addEventListener("click",()=>{play(false);go(idx+1)});
+$("play").addEventListener("click",()=>play(!timer));
+document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>ask(c.dataset.q,true)));
+$("explainBtn").addEventListener("click",()=>ask("what",true));
+$("spk").addEventListener("click",()=>{if($("spk").dataset.on==="true")stopSpeak();else speak(lastSay||$("say").textContent)});
+$("askF").addEventListener("submit",e=>{e.preventDefault();const v=$("askI").value.trim();if(v){ask(v,true);$("askI").value=""}});
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||$("dlg").open)return;if(e.key==="ArrowRight"){play(false);go(idx+1)}if(e.key==="ArrowLeft"){play(false);go(idx-1)}});
+
+renderTL();renderProf();go(22);
+$("say").textContent=L("Tap a question, or the big green button. I'll explain this moment in a way "+prof.name+" gets, and read it out so you don't miss the next ball.","किसी सवाल पर या बड़े हरे बटन पर टैप करें। मैं ये पल "+prof.name+" को उनके अंदाज़ में समझाऊँगा और बोलकर सुनाऊँगा।");
+setMode();
+try{speechSynthesis.getVoices()}catch(e){}
+if(window.claude&&window.claude.use){
+  window.claude.use("sample").then(s=>{sample=s||null;setMode()}).catch(()=>setMode());
+  window.claude.use("tts").then(t=>{tts=t||null;if(tts&&tts.onState)tts.onState(({state})=>setSpk(state==="speaking"));setMode()}).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
